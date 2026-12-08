@@ -1,0 +1,13 @@
+scenario,state,overall_score,state_rank,candidate_rank,heat_weight,cold_weight,rain_weight
+Baseline,WI,26.37,25,1,0.4,0.35,0.25
+Baseline,IA,27.82,31,2,0.4,0.35,0.25
+Baseline,TX,52.32,50,3,0.4,0.35,0.25
+Heat priority,WI,14.95,20,1,0.7,0.2,0.1
+Heat priority,IA,17.26,25,2,0.7,0.2,0.1
+Heat priority,TX,75.05,50,3,0.7,0.2,0.1
+Cold priority,TX,26.1,30,1,0.2,0.7,0.1
+Cold priority,IA,40.13,39,2,0.2,0.7,0.1
+Cold priority,WI,43.7,41,3,0.2,0.7,0.1
+Rain priority,WI,23.26,17,1,0.15,0.15,0.7
+Rain priority,IA,29.78,26,2,0.15,0.15,0.7
+Rain priority,TX,47.74,43,3,0.15,0.15,0.7
