@@ -146,7 +146,9 @@ Normalized scores are cohort-relative. A value of 100 represents the maximum eli
 ```text
 livestock-weather-risk/
 ├── config/                          # Baseline and synthetic configurations
-├── data/                            # Local raw and processed datasets (Git-ignored)
+├── data/                            # Dataset files are Git-ignored
+│   ├── raw/
+│   └── processed/
 ├── docs/                            # Implementation and analytics documentation
 ├── notebooks/
 │   ├── 01_data_processing.ipynb
@@ -158,12 +160,14 @@ livestock-weather-risk/
 │   │   ├── weather_analytics_full_2000_2025/
 │   │   └── risk_assessment_full_2000_2025/
 │   ├── figures/weather_analytics_full_2000_2025/
-│   └── sections/
+│   ├── sections/                    # Individual report sections
+│   └── report_outline.md
 ├── presentation/                    # Presentation outline and deliverables
 ├── scripts/                         # Data download, demo and analytics runners
 ├── src/livestock_weather/           # Modular ETL, analytics, scoring, plotting
 ├── tests/
 ├── .github/workflows/tests.yml
+├── Big Data Project Proposal.pdf
 └── requirements.txt
 ```
 
@@ -235,6 +239,7 @@ This uses generated NOAA-shaped records and relaxed coverage rules. The demo out
 | Trends and robustness | [annual_trends.csv](reports/experiments/weather_analytics_full_2000_2025/annual_trends.csv), [coverage_sensitivity.csv](reports/experiments/weather_analytics_full_2000_2025/coverage_sensitivity.csv), [threshold_sensitivity.csv](reports/experiments/weather_analytics_full_2000_2025/threshold_sensitivity.csv) |
 | National and candidate scoring | [state_ranking.csv](reports/experiments/risk_assessment_full_2000_2025/state_ranking.csv), [candidate_scores.csv](reports/experiments/risk_assessment_full_2000_2025/candidate_scores.csv) |
 | Weight sensitivity | [weight_sensitivity.csv](reports/experiments/risk_assessment_full_2000_2025/weight_sensitivity.csv) |
+| Data engineering, quality checks, and performance | [Report section](reports/sections/data_engineering.md) |
 | Analytical methodology | [Report section](reports/sections/analytical_methodology.md) |
 | Weather analytics findings | [Report section](reports/sections/weather_analytics_findings.md) |
 | Risk and business recommendations | [Report section](reports/sections/risk_assessment_and_decision_support.md) |
