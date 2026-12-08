@@ -2,7 +2,7 @@
 
 ## Analytical objective
 
-The weather analysis provides a consistent basis for comparing historical extreme-weather exposure across U.S. states and identifying seasonal challenges relevant to livestock operations. Rather than forecasting future weather or estimating livestock losses, the workflow converts historical observations into comparable exposure indicators that support preliminary location screening and seasonal preparedness. The intended study period is 2000–2025, subject to the availability and validation of the historical dataset.
+The weather analysis provides a consistent basis for comparing historical extreme-weather exposure across U.S. states and identifying seasonal challenges relevant to livestock operations. Rather than forecasting future weather or estimating livestock losses, the workflow converts historical observations into comparable exposure indicators that support preliminary location screening and seasonal preparedness. The final historical analysis covers 2000–2025, using 169,067,020 cleaned station-day records.
 
 ## Weather indicators
 
@@ -24,7 +24,7 @@ For each state and year, the analysis reports the total number of represented st
 
 Under the baseline configuration, a station must have at least 180 valid daily observations of the relevant variable in a calendar year to contribute to the annual exposure estimate, or at least 30 valid daily observations in a year-season to contribute to the seasonal estimate. Eligibility is determined independently for each hazard. Insufficient coverage produces a missing estimate rather than an artificial zero.
 
-These requirements balance temporal completeness with the retention of geographic coverage. Because a minimum annual observation count alone does not guarantee adequate representation of every season, seasonal coverage and the number of eligible stations are important when interpreting annual estimates. The baseline requirements remain subject to evaluation on the complete historical dataset.
+These requirements balance temporal completeness with the retention of geographic coverage. Because a minimum annual observation count alone does not guarantee adequate representation of every season, seasonal coverage and the number of eligible stations are important when interpreting annual estimates. The baseline requirements are evaluated on the complete historical dataset through the observation-coverage sensitivity experiment.
 
 ## Station-level and regional exposure estimates
 
@@ -83,7 +83,7 @@ The workflow uses PySpark DataFrame aggregations to calculate station-level rate
 
 The principal outputs are annual state exposure rates, long-term state summaries, seasonal profiles, observation coverage statistics, descriptive trend slopes, regional rankings, and sensitivity results. The workflow records the input period, analytical configuration, data-source label, and Spark runtime information to support reproducibility. The state summaries and seasonal profiles provide the analytical inputs for downstream location comparison and operational planning.
 
-The methods were initially exercised on a single-year NOAA pilot to verify implementation behavior. That development exercise does not establish long-term findings; the final historical analysis and its interpretation require the validated multi-year dataset.
+The methods were initially exercised on a single-year NOAA pilot to verify implementation behavior. That development exercise does not establish long-term findings. The final production analysis uses the full 2000–2025 dataset, with results presented separately in the findings section.
 
 ## Interpretation and limitations
 
