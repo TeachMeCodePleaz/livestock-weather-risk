@@ -1,5 +1,7 @@
 # Livestock Weather Risk Assessment and Location Comparison Using Apache Spark
 
+Team Members: Ruihan Zhang (rz3373); Gaochang Zhao (gz2448); Zhiqi Zhao (zz10677)
+
 A reproducible decision-support prototype for comparing historical extreme-weather exposure at potential livestock operating locations in the United States.
 
 ## Project overview
