@@ -74,9 +74,9 @@ flowchart TD
 
 | Stage | Implementation | Main output |
 | --- | --- | --- |
-| A — Data engineering | [01_data_processing.ipynb](notebooks/01_data_processing.ipynb), [etl.py](src/livestock_weather/etl.py) | Cleaned station-day Parquet, quality audit and performance benchmark |
-| B — Weather analytics | [run_weather_analytics.py](scripts/run_weather_analytics.py), [02_weather_analysis.ipynb](notebooks/02_weather_analysis.ipynb), [analytics.py](src/livestock_weather/analytics.py), [analytics_extended.py](src/livestock_weather/analytics_extended.py) | Annual and seasonal rates, coverage, trends and sensitivity tables |
-| C — Risk assessment | [03_risk_assessment.ipynb](notebooks/03_risk_assessment.ipynb), [scoring.py](src/livestock_weather/scoring.py) | National ranking, candidate scores and weight scenarios |
+| Gaochang — Data engineering | [01_data_processing.ipynb](notebooks/01_data_processing.ipynb), [etl.py](src/livestock_weather/etl.py) | Cleaned station-day Parquet, quality audit and performance benchmark |
+| Ruihan — Weather analytics | [run_weather_analytics.py](scripts/run_weather_analytics.py), [02_weather_analysis.ipynb](notebooks/02_weather_analysis.ipynb), [analytics.py](src/livestock_weather/analytics.py), [analytics_extended.py](src/livestock_weather/analytics_extended.py) | Annual and seasonal rates, coverage, trends and sensitivity tables |
+| Zhiqi — Risk assessment | [03_risk_assessment.ipynb](notebooks/03_risk_assessment.ipynb), [scoring.py](src/livestock_weather/scoring.py) | National ranking, candidate scores and weight scenarios |
 | Integration | [final_demo.ipynb](notebooks/final_demo.ipynb), [report sections](reports/sections/) | Consolidated evidence and business interpretation |
 
 ### Why these technologies?
