@@ -1,265 +1,258 @@
 # Livestock Weather Risk Assessment and Location Comparison Using Apache Spark
 
-**A scalable, data-driven decision-support prototype for comparing historical extreme-weather exposure across U.S. states.**
+A reproducible decision-support prototype for comparing historical extreme-weather exposure at potential livestock operating locations in the United States.
 
 ## Project overview
 
-Extreme heat, severe cold, and heavy precipitation can create operational challenges for livestock businesses, including seasonal preparedness and infrastructure planning. A prospective operator comparing U.S. locations needs more than plots of long-term weather trends: it needs a consistent way to compare the *frequency, composition, and seasonality* of relevant weather hazards.
+Livestock operators face different seasonal challenges from extreme heat, severe cold, and heavy precipitation. This project uses 26 years of NOAA Global Historical Climatology Network–Daily (GHCN-Daily) observations to quantify those hazards, compare U.S. states, and illustrate how alternative business priorities affect location screening.
 
-This project processes daily station observations from NOAA's **Global Historical Climatology Network–Daily (GHCN-Daily)** with **Apache Spark**. It converts raw records into comparable extreme-weather exposure metrics, builds a transparent state-level scoring framework, and presents candidate-location comparisons for an illustrative livestock-business scenario.
+**Research question:** Which candidate states exhibit lower historical weather exposure under an explicit set of hazard definitions and business priorities, and what seasonal preparations should an operator investigate?
 
-**Research question:** *Among candidate U.S. states, which have lower historical exposure to selected extreme-weather events, and which seasonal hazards merit the most attention?*
+The case study compares Texas (TX), Iowa (IA), and Wisconsin (WI). Results support preliminary screening and operational planning, not predictions of animal losses, future weather, profitability, or farm-level suitability.
 
-**Primary use case:** A livestock business considering multiple operating locations—for example, **Texas (TX), Iowa (IA), and Wisconsin (WI)**—can compare their historical heat, cold, and heavy-rainfall exposure under an explicit set of assumptions and priorities.
+## Study scope and key findings
 
-> **Scope of interpretation:** The output is a **historical weather-exposure comparison**, not an agricultural suitability certification, a livestock-loss prediction, a financial assessment, or a forecast of future climate conditions.
+| Study characteristic | Value |
+| --- | ---: |
+| Observation period | 2000–2025 (26 calendar years) |
+| Cleaned station-day records | 169,067,020 |
+| Regions represented | 50 states and the District of Columbia |
+| States eligible for composite scoring | 50 |
+| Candidate states | TX, IA, WI |
+| Production analytics engine | Apache Spark 4.0.5 |
 
-## Objectives and expected deliverables
+### Long-term historical weather exposure
 
-1. **Scalable processing:** ingest NOAA yearly files, connect observations to U.S. station metadata, filter invalid records, standardize units, and write analysis-ready Parquet datasets.
-2. **Weather analytics:** calculate extreme-event frequencies with valid-observation denominators, summarize annual and seasonal patterns, and retain coverage indicators.
-3. **Relative exposure index:** normalize heat, cold, and precipitation metrics across eligible states; combine them using configurable weights; and rank states by the resulting score.
-4. **Decision support:** compare selected candidate states, identify their dominant weather-exposure dimensions, and discuss implications for seasonal preparedness.
-5. **Reproducibility and evaluation:** provide runnable PySpark modules, notebooks, synthetic integration data, tests, and documentation of assumptions and limitations.
+| Candidate | Extreme heat (≥35°C) | Severe cold (≤−10°C) | Heavy precipitation (≥50 mm/day) |
+| --- | ---: | ---: | ---: |
+| Texas | 16.41% | 0.58% | 0.81% |
+| Iowa | 0.93% | 14.15% | 0.54% |
+| Wisconsin | 0.27% | 16.27% | 0.37% |
 
-The intended study period is **2000–2025**, subject to data availability, quality controls, and course computing resources. The repository currently provides a **working design and starter implementation**; published rankings based on the full historical dataset are **not yet included**.
+These rates are equal-year averages of eligible station-level observed-day event frequencies, not the probability of an event anywhere in a state.
 
-## Technical approach
+- Texas exhibits the strongest heat exposure: its summer heat rate reaches 50.07%, and its annual heat rate has a descriptive trend of +1.369 percentage points per decade.
+- Iowa and Wisconsin exhibit substantially greater winter cold exposure (48.82% and 53.87%, respectively).
+- The ordering of the three candidates for each individual hazard is preserved under the tested event thresholds and annual coverage requirements. Absolute exposure rates remain sensitive to these assumptions.
 
-```text
-NOAA GHCN-Daily yearly observations + ghcnd-stations.txt
-                           |
-                           v
-  [1] Ingestion and preprocessing (PySpark)
-      - U.S. station selection; missingness / quality-flag handling
-      - TMAX / TMIN / PRCP unit conversion; station-day consolidation
-                           |
-                 clean_daily.parquet
-                           |
-                           v
-  [2] Extreme-weather analytics (Spark DataFrame operations / SQL)
-      - Station-year event rates with observed-day denominators
-      - State-year summaries; state-level seasonal exposure
-                           |
-          state_annual.parquet | state_summary.parquet
-                           |   state_seasonal.parquet
-                           v
-  [3] Relative risk scoring (PySpark)
-      - Coverage eligibility; min-max normalization
-      - Weighted index; candidate-state comparison and ranking
-                           |
-                state_ranking.parquet
-                           |
-                           v
-  [4] Visualization and decision support
-      - Notebook tables, comparison scenario, ranking plot
-      - Interpretation, caveats, and next-step recommendations
+![Annual exposure by candidate state](reports/figures/weather_analytics_full_2000_2025/annual_exposure.png)
+
+### Relative exposure index and business implications
+
+| Candidate | Heat score | Cold score | Precipitation score | Composite score | Published national rank |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Wisconsin | 1.59 | 59.08 | 20.22 | **26.37** | 25/50 |
+| Iowa | 5.65 | 51.38 | 30.32 | **27.82** | 31/50 |
+| Texas | 100.00 | 2.10 | 46.33 | **52.32** | 50/50 |
+
+Lower composite scores indicate lower relative historical exposure under the specified weights (heat 40%, cold 35%, precipitation 25%).
+
+![Baseline candidate exposure scores](reports/experiments/risk_assessment_full_2000_2025/candidate_scores.png)
+
+| Weight scenario | Heat | Cold | Precipitation | Candidate order (lowest score first) |
+| --- | ---: | ---: | ---: | --- |
+| Baseline | 40% | 35% | 25% | WI → IA → TX |
+| Heat priority | 70% | 20% | 10% | WI → IA → TX |
+| Cold priority | 20% | 70% | 10% | TX → IA → WI |
+| Precipitation priority | 15% | 15% | 70% | WI → IA → TX |
+
+Under the baseline assumptions, Wisconsin and Iowa are reasonable initial shortlist candidates; their scores differ by only 1.45 points. Texas warrants particular consideration if avoiding severe cold dominates the operator's priorities. Site visits should investigate heat mitigation in Texas and winter protection in Iowa and Wisconsin. These conclusions are conditional on the selected weather indicators and weights.
+
+## Data engineering and analytical architecture
+
+```mermaid
+flowchart TD
+    A["NOAA GHCN-Daily yearly CSV + station metadata"] --> B["PySpark ETL and quality controls"]
+    B --> C["Year-partitioned clean_daily.parquet"]
+    C --> D["Spark DataFrame and SQL weather analytics"]
+    D --> E["Annual, seasonal, coverage and state summaries"]
+    E --> F["PySpark relative scoring and sensitivity"]
+    F --> G["State ranking and candidate comparison"]
+    E --> H["Business report and integrated demonstration"]
+    G --> H
 ```
 
-The project intentionally separates **distributed processing** from **presentation**: large daily datasets remain in Spark/Parquet, while the plotting module collects only small, state-level aggregates.
-
-## Data sources and scope
-
-| Source | Purpose | Notes |
+| Stage | Implementation | Main output |
 | --- | --- | --- |
-| [NOAA GHCN-Daily: `by_year`](https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_year/) | Daily weather observations | Yearly compressed CSV files; target years 2000–2025 |
-| [NOAA station metadata](https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt) | Station-to-location mapping | Station identifier, latitude, longitude, and U.S. state code |
-| [NOAA yearly-file documentation](https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_year/readme-by_year.txt) | Field definitions | CSV ordering and flag semantics |
-| [NOAA dataset documentation](https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt) | Measurement definitions | Element units, missing-value conventions, and quality information |
+| A — Data engineering | [01_data_processing.ipynb](notebooks/01_data_processing.ipynb), [etl.py](src/livestock_weather/etl.py) | Cleaned station-day Parquet, quality audit and performance benchmark |
+| B — Weather analytics | [run_weather_analytics.py](scripts/run_weather_analytics.py), [02_weather_analysis.ipynb](notebooks/02_weather_analysis.ipynb), [analytics.py](src/livestock_weather/analytics.py), [analytics_extended.py](src/livestock_weather/analytics_extended.py) | Annual and seasonal rates, coverage, trends and sensitivity tables |
+| C — Risk assessment | [03_risk_assessment.ipynb](notebooks/03_risk_assessment.ipynb), [scoring.py](src/livestock_weather/scoring.py) | National ranking, candidate scores and weight scenarios |
+| Integration | [final_demo.ipynb](notebooks/final_demo.ipynb), [report sections](reports/sections/) | Consolidated evidence and business interpretation |
 
-### Weather variables
+### Why these technologies?
 
-| Variable | Meaning | Original unit | Analysis unit |
-| --- | --- | --- | --- |
-| `TMAX` | Daily maximum temperature | Tenths of °C | °C (`tmax_c`) |
-| `TMIN` | Daily minimum temperature | Tenths of °C | °C (`tmin_c`) |
-| `PRCP` | Daily precipitation | Tenths of mm | mm (`prcp_mm`) |
+- **PySpark DataFrames:** parse large annual observation files, join station metadata, filter records, reshape measurements and aggregate distributed station-day data.
+- **Spark SQL:** calculate descriptive trends and regional comparisons on aggregated data.
+- **Parquet:** columnar storage and year partitioning enable column projection and partition pruning for time-specific queries.
+- **Pandas and Matplotlib:** present compact state-level results without collecting the full station-day dataset into Python memory.
+- **GitHub Actions and pytest:** automated smoke and regression checks for the shared Python implementation.
 
-The current ETL implementation filters invalid/missing sentinel values and records with populated `Q_FLAG`, joins U.S. stations, and pivots available elements to station-day records. Missing observations remain **null**, not zero. Duplicate station/date/element values are currently resolved using a maximum during aggregation and should be audited when processing the full dataset.
+### Storage and query performance
 
-## Methodology
+The ETL notebook compares three storage layouts using the same 1,108,654 station-day sample from 2000–2002 and the same state-level query for 2001. Each layout was queried three times; the table reports median times from the recorded Codespace experiment.
 
-### 1. Extreme-weather events
+| Layout | Size (MiB) | Median query time (s) |
+| --- | ---: | ---: |
+| CSV | 69.43 | 2.621 |
+| Parquet | 10.75 | 0.614 |
+| Year-partitioned Parquet | 10.66 | 0.595 |
 
-The initial event definitions are configurable in `config/settings.json`:
+On this sample, year-partitioned Parquet used approximately 84.6% less storage and the query ran 4.4× as fast as CSV. The Spark execution plan also shows year partition filtering and column projection. Most of the measured improvement comes from using Parquet rather than CSV; the comparatively small difference between the two Parquet layouts should not be generalized to every workload. These measurements are not full-dataset end-to-end benchmarks.
 
-| Exposure measure | Initial definition | Metric |
+## Data sources and quality controls
+
+| Source | Purpose |
+| --- | --- |
+| [NOAA GHCN-Daily yearly files](https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_year/) | Daily station observations |
+| [NOAA station metadata](https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt) | Station identifiers, coordinates and state codes |
+| [Yearly CSV documentation](https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_year/readme-by_year.txt) | Record layout and quality flags |
+| [GHCN-Daily documentation](https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt) | Variables, units and missing values |
+| [Cleaned NOAA dataset release](https://github.com/TeachMeCodePleaz/livestock-weather-risk/releases/tag/noaa-data-2000-2025) | Shared 2000–2025 analysis input |
+
+The ETL filters invalid values and observations with populated quality flags, joins U.S. stations, converts temperature and precipitation from tenths to standard units, and consolidates measurements to one row per station-date. Missing measurements remain null. The duplicate audit examines repeated station/date/element measurements; the saved notebook displays a subset of its audit results, so the displayed zero-conflict rows should not be generalized without inspecting the full audit.
+
+## Analytical methodology
+
+### Event definitions and coverage
+
+| Indicator | Baseline definition | Denominator |
 | --- | --- | --- |
-| Extreme heat | `TMAX >= 35°C` | Fraction of valid `TMAX` observation days |
-| Extreme cold | `TMIN <= -10°C` | Fraction of valid `TMIN` observation days |
-| Heavy precipitation | `PRCP >= 50 mm/day` | Fraction of valid `PRCP` observation days |
+| Extreme heat | TMAX ≥ 35°C | Valid TMAX observations |
+| Severe cold | TMIN ≤ −10°C | Valid TMIN observations |
+| Heavy precipitation | PRCP ≥ 50 mm/day | Valid PRCP observations |
 
-These thresholds are **illustrative analytical definitions**, not validated physiological or operational limits for a particular livestock species. Threshold choice should be documented and tested for sensitivity before interpreting real-data results.
+The production configuration is [config/settings.json](config/settings.json). Each variable requires at least 180 valid days per station-year for annual analysis, 30 valid days per station-year-season for seasonal analysis, and 10 qualifying state-years for composite scoring. Missing days are not counted as non-events.
 
-For metric \(m\), the station-year exposure rate is:
+For an individual station, year and hazard, the exposure rate is the number of qualifying event days divided by the number of valid observed days. Qualified station-year rates are averaged equally within each state-year, and qualified annual state rates are averaged equally across years. Seasonal rates aggregate eligible station-year-season rates; DJF contains January, February and December of the same calendar year.
 
-\[
- r_{s,y,m} = \frac{\text{valid observed days at station }s\text{ in year }y\text{ exceeding threshold }m}
- {\text{valid observed days for metric }m\text{ at station }s\text{ in year }y}.
-\]
+The analytics includes annual and seasonal comparison, descriptive OLS trends, variable-specific reporting and eligibility, coverage sensitivity (180/270/330 days), and event-threshold sensitivity. Individual hazard sensitivity is evaluated for TX, IA and WI by default, not for all 50 states.
 
-This avoids treating missing days as non-events or increasing a state's risk merely because it has more reporting stations. Qualified station-year rates are averaged within each state-year, then across qualifying years. Seasonal summaries aggregate qualified station-year-season rates.
+### Composite scoring
 
-**Coverage requirements in the production configuration:** at least **180 valid days per station-year per metric**, **30 valid days per station-season per metric**, and **10 qualifying state-years per metric** before a state is eligible for the overall ranking. The synthetic demo uses deliberately relaxed settings.
+For every eligible state, each hazard rate is min-max normalized across all eligible states to a score between 0 and 100. In the baseline:
 
-### 2. State-level exposure index
+```text
+Composite score = 0.40 × heat score
+                + 0.35 × cold score
+                + 0.25 × precipitation score
+```
 
-For eligible states, each weather-exposure rate is min-max normalized across the comparison cohort to a score between **0 and 100**. A larger component score represents greater exposure to the corresponding threshold-defined weather event.
+The District of Columbia is not eligible because it lacks qualifying temperature estimates. The current scorer rounds the composite to two decimal places and uses state code as a deterministic tie-breaker when ordering states. The published rankings use this convention.
 
-The default composite score is:
+Normalized scores are cohort-relative. A value of 100 represents the maximum eligible observed rate for that component, not a 100% event or loss probability. The thresholds and weights are illustrative assumptions, not calibrated livestock-specific damage functions.
 
-\[
-\text{ExposureScore}_i = 0.40 H_i + 0.35 C_i + 0.25 P_i,
-\]
-
-where \(H_i\), \(C_i\), and \(P_i\) are normalized heat, cold, and precipitation scores for state \(i\). **Lower is better only within this explicitly defined historical-exposure framework.** The weights are configurable business-preference assumptions, not calibrated estimates of livestock losses.
-
-Because min-max scores depend on the set of eligible states, the numerical scores can change when the comparison cohort or coverage rules change. Ties and zero-variation metrics also require careful interpretation.
-
-### 3. Candidate-state decision support
-
-The example presentation focuses on **TX, IA, and WI** to demonstrate how a business might:
-
-- compare overall relative exposure;
-- inspect whether heat, cold, or rainfall drives the comparison;
-- review seasonal patterns for operational planning;
-- reconsider the ranking under alternative thresholds or weights.
-
-A weather-exposure ranking is intended to inform **preliminary screening**, not to replace location-specific infrastructure, land, water, feed, veterinary, economic, or regulatory analysis.
-
-## Repository organization
+## Repository structure
 
 ```text
 livestock-weather-risk/
-├── .github/workflows/tests.yml           # CI smoke tests on pushes and PRs
-├── config/
-│   ├── settings.json                      # Baseline coverage rules and thresholds
-│   └── demo.json                          # Relaxed settings for synthetic examples
-├── data/
-│   ├── raw/                               # NOAA downloads (ignored by Git)
-│   └── processed/                         # Spark output (ignored by Git)
-├── docs/PROJECT_PLAN.md                   # Tasks, interfaces, evaluation checklist
+├── config/                          # Baseline and synthetic configurations
+├── data/                            # Local raw and processed datasets (Git-ignored)
+├── docs/                            # Implementation and analytics documentation
 ├── notebooks/
 │   ├── 01_data_processing.ipynb
 │   ├── 02_weather_analysis.ipynb
 │   ├── 03_risk_assessment.ipynb
-│   └── final_demo.ipynb                   # Main demonstration notebook
-├── reports/figures/                      # Locally generated figures
-├── scripts/
-│   ├── download_noaa.py                   # Optional yearly NOAA downloader
-│   ├── make_demo_data.py                  # Synthetic station observations
-│   └── run_pipeline.py                    # End-to-end command-line entry point
-├── src/livestock_weather/
-│   ├── etl.py                              # Data ingestion and cleaning
-│   ├── analytics.py                        # Annual and seasonal exposure metrics
-│   ├── scoring.py                          # Relative scores and state comparison
-│   ├── pipeline.py                         # Stage orchestration and Parquet writes
-│   ├── settings.py                         # Configuration validation
-│   └── visuals.py                          # Aggregate-level ranking figure
-├── tests/                                  # ETL, aggregation, configuration tests
-├── requirements.txt
-├── Big Data Project Proposal.pdf           # Project Proposal
-└── README.md
+│   └── final_demo.ipynb
+├── reports/
+│   ├── experiments/
+│   │   ├── weather_analytics_full_2000_2025/
+│   │   └── risk_assessment_full_2000_2025/
+│   ├── figures/weather_analytics_full_2000_2025/
+│   └── sections/
+├── presentation/                    # Presentation outline and deliverables
+├── scripts/                         # Data download, demo and analytics runners
+├── src/livestock_weather/           # Modular ETL, analytics, scoring, plotting
+├── tests/
+├── .github/workflows/tests.yml
+└── requirements.txt
 ```
 
-The three analytical stages have independent Python modules and corresponding notebooks to support parallel development. `final_demo.ipynb` is the integration and presentation entry point.
+The notebooks and reusable Python modules are the analytical source code; the integrated demonstration displays published aggregate results. The compact CSV outputs and selected figures are versioned in Git, while raw observations and large Parquet directories remain local.
 
-## Setup and execution
+## Reproduce the results
 
-### Prerequisites
+### Environment
 
-- Python **3.10+**
-- A Java runtime compatible with the installed PySpark version (the CI workflow currently uses **Java 17** and **Python 3.11**)
-- Apache Spark via PySpark; a course-managed Spark/Jupyter environment may be used instead of a local installation
-
-From the repository root:
+Python 3.10 or later and a compatible Java runtime are recommended. CI uses Python 3.11 and Java 17.
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate                  # macOS / Linux
+source .venv/bin/activate
 python -m pip install -r requirements.txt
+python -m pip install ipykernel
+python -m pytest -q
 ```
 
-The dependency list includes PySpark, Pandas, Matplotlib, notebook-format validation, and pytest. To launch a standalone notebook environment, install JupyterLab separately if necessary (`python -m pip install jupyterlab`), or use VS Code's Notebook support.
+Open the notebooks in VS Code or Jupyter, selecting the project virtual environment.
 
-### Quick start: synthetic integration demo
+### Option 1 — Examine the published NOAA results
+
+The final aggregate CSVs, figures and metadata are included in the repository. Open [02_weather_analysis.ipynb](notebooks/02_weather_analysis.ipynb) and the saved results in [03_risk_assessment.ipynb](notebooks/03_risk_assessment.ipynb). The integrated [final_demo.ipynb](notebooks/final_demo.ipynb) is designed to display the aggregate findings without reprocessing the full dataset.
+
+### Option 2 — Reproduce the complete production analytics and scoring
+
+1. Download the cleaned dataset from the [NOAA 2000–2025 release](https://github.com/TeachMeCodePleaz/livestock-weather-risk/releases/tag/noaa-data-2000-2025). Extract the archive so the yearly partitions reside under `data/processed/clean_daily.parquet/` (approximately 1.94 GB archive).
+2. Run the production weather analytics from the repository root:
+
+```bash
+python scripts/run_weather_analytics.py \
+  --source-kind noaa \
+  --input data/processed/clean_daily.parquet \
+  --data-output data/processed/full_2000_2025/analytics \
+  --report-output reports/experiments/weather_analytics_full_2000_2025 \
+  --figure-output reports/figures/weather_analytics_full_2000_2025
+```
+
+3. Run [03_risk_assessment.ipynb](notebooks/03_risk_assessment.ipynb) with the project kernel. It reads the generated `state_summary.csv`, applies the baseline configuration and four weighting scenarios, and writes ranking CSVs and the ranking Parquet directory.
+4. Inspect the final demo and report figures. Confirm the metadata identifies NOAA and the 2000–2025 period before interpreting the results.
+
+The production runner overwrites outputs in the designated directories; use separate output paths for independent experiments.
+
+### Option 3 — Rebuild from raw NOAA files
+
+```bash
+python scripts/download_noaa.py --years $(seq 2000 2025)
+```
+
+Run [01_data_processing.ipynb](notebooks/01_data_processing.ipynb) to recreate the year-partitioned daily table. Keep only the intended 2000–2025 yearly files in `data/raw/`. The ETL notebook deliberately uses an error-if-exists write; use a fresh output directory or move an existing dataset before rerunning. This step requires substantial disk space and computation. Then follow Option 2.
+
+### Option 4 — Synthetic integration smoke test
 
 ```bash
 python scripts/run_pipeline.py --demo
-pytest -q
+python -m pytest -q
 ```
 
-The demo creates **synthetic**, NOAA-shaped observations for TX, IA, and WI in 2000–2001, then executes the complete ETL → analytics → scoring pipeline. It writes local Parquet results under `data/demo_processed/` and a ranking image to `reports/figures/demo_state_ranking.png` when eligible data are present.
+This uses generated NOAA-shaped records and relaxed coverage rules. The demo output is **synthetic**, not a source of empirical findings; it is retained solely as a small software integration test.
 
-**Synthetic outputs are software demonstrations, not observed weather results, and must never be reported as empirical NOAA findings.**
+## Published results and supporting documentation
 
-Open `notebooks/final_demo.ipynb` for an integrated narrative; the individual notebooks can also be run in order (01 → 02 → 03). The main demo notebook creates its own synthetic inputs.
+| Artifact | Location |
+| --- | --- |
+| Production run provenance | [run_metadata.json](reports/experiments/weather_analytics_full_2000_2025/run_metadata.json) |
+| Annual and long-term state rates | [state_annual.csv](reports/experiments/weather_analytics_full_2000_2025/state_annual.csv), [state_summary.csv](reports/experiments/weather_analytics_full_2000_2025/state_summary.csv) |
+| Seasonal exposure and coverage | [state_seasonal.csv](reports/experiments/weather_analytics_full_2000_2025/state_seasonal.csv), [state_coverage.csv](reports/experiments/weather_analytics_full_2000_2025/state_coverage.csv) |
+| Trends and robustness | [annual_trends.csv](reports/experiments/weather_analytics_full_2000_2025/annual_trends.csv), [coverage_sensitivity.csv](reports/experiments/weather_analytics_full_2000_2025/coverage_sensitivity.csv), [threshold_sensitivity.csv](reports/experiments/weather_analytics_full_2000_2025/threshold_sensitivity.csv) |
+| National and candidate scoring | [state_ranking.csv](reports/experiments/risk_assessment_full_2000_2025/state_ranking.csv), [candidate_scores.csv](reports/experiments/risk_assessment_full_2000_2025/candidate_scores.csv) |
+| Weight sensitivity | [weight_sensitivity.csv](reports/experiments/risk_assessment_full_2000_2025/weight_sensitivity.csv) |
+| Analytical methodology | [Report section](reports/sections/analytical_methodology.md) |
+| Weather analytics findings | [Report section](reports/sections/weather_analytics_findings.md) |
+| Risk and business recommendations | [Report section](reports/sections/risk_assessment_and_decision_support.md) |
 
-### Real NOAA data: incremental processing
+Rates in the CSV files are fractions unless the column explicitly labels percentages. Spark Parquet outputs are directories containing part files.
 
-Begin with a single year to test download, parsing, station joins, and local resource requirements:
+The project includes automated tests for data handling, configuration, aggregation, coverage, trend behavior and scoring. Passing CI is evidence of software checks, not an independent replication of the full NOAA experiment or proof of scientific validity.
 
-```bash
-python scripts/download_noaa.py --years 2024
-python scripts/run_pipeline.py --config config/demo.json
-```
+## Limitations
 
-This uses the **relaxed demo coverage settings on real data** for a *pipeline smoke test only*. A one-year run does not meet the production requirement of at least 10 qualifying years per metric, and its ranking should not be used for substantive conclusions.
+- Station networks vary spatially and over time; the results are not livestock-population-weighted or land-area-weighted estimates.
+- The analysis describes selected historical observations, not future climate forecasts. Descriptive trend slopes do not establish statistical significance or causality.
+- Event thresholds and weights are configurable assumptions. Composite scores depend on the eligible cohort and business priorities.
+- State-level averages conceal local variations. Facilities, animal species, humidity, water supply, feed, costs and actual livestock outcomes are outside this analysis.
+- The findings support preliminary site investigation and seasonal preparedness, not a final investment or location decision.
 
-After inspecting data quality and capacity, download additional years; for example:
+## Deliverables and data attribution
 
-```bash
-python scripts/download_noaa.py --years 2000 2001 2002 2003 2004
-# Continue until the planned analysis period has been acquired.
-python scripts/run_pipeline.py --config config/settings.json
-```
+Core production analysis and scoring have been completed, and their outputs are published in the repository. Report components and the presentation outline are available in [reports/](reports/) and [presentation/](presentation/); the consolidated business report and final presentation are separate course deliverables.
 
-The downloader retrieves selected NOAA year files and station metadata into `data/raw/`. The full multi-year dataset may be large; choose the local machine or course computing environment accordingly. Raw downloads, generated Parquet data, local figures, and virtual environments are excluded from version control.
-
-### Generated datasets and interface contracts
-
-| Artifact | Key columns | Downstream consumer |
-| --- | --- | --- |
-| `clean_daily.parquet` | `station_id, state, latitude, longitude, date, tmax_c, tmin_c, prcp_mm, year, month, season` | Weather analytics |
-| `state_annual.parquet` | `state, year, heat_rate, cold_rate, rain_rate, heat_stations, cold_stations, rain_stations` | Annual summary / trends |
-| `state_summary.parquet` | `state, heat_rate, cold_rate, rain_rate, heat_years, cold_years, rain_years` | Risk scoring |
-| `state_seasonal.parquet` | `state, season, heat_rate, cold_rate, rain_rate` and per-metric station-season counts | Seasonal interpretation |
-| `state_ranking.parquet` | `state`, exposure rates, component scores, `overall_score`, `rank` | Candidate comparison / figure |
-
-Spark writes Parquet **directories containing part files**, rather than one ordinary `.parquet` file. The daily table is partitioned by year.
-
-## Testing and validation
-
-The project includes automated tests covering configuration validity, missing-data denominators, unit conversion, quality-flag filtering, and basic scoring behavior. The workflow in `.github/workflows/tests.yml` runs `pytest -q` on GitHub-hosted Linux runners for pushes and pull requests.
-
-**CI status is evidence of whether these checks pass; it does not demonstrate full-data scientific validity, production readiness, or large-scale performance.** Full evaluation should additionally address:
-
-- input row counts, rejection rates, station coverage, and missingness by year/state/metric;
-- extreme-event threshold choices and sensitivity of rankings to alternative weights;
-- differences in station availability across geographic regions and years;
-- reproducibility of aggregation across the complete intended period;
-- Spark execution time, data volume, and the benefits of Parquet storage compared with raw CSV where feasible;
-- a clear separation between observed historical exposure and assumed business priorities.
-
-## Assumptions and limitations
-
-1. **Uneven spatial sampling.** Equal-weight station averages are not population-weighted, area-weighted, or livestock-farm-weighted estimates. Sparse and geographically clustered station networks may distort state comparisons.
-2. **Temporal coverage.** Station availability changes by year. Requiring a minimum number of valid observations and years reduces, but does not eliminate, coverage bias.
-3. **Threshold dependence.** Different temperature/precipitation thresholds and weights may produce different rankings. The present values are design assumptions requiring justification.
-4. **Season definition.** `DJF`, `MAM`, `JJA`, and `SON` use calendar-year month groupings; December is not shifted to the following winter year.
-5. **Data quality and duplicate handling.** NOAA quality flags are filtered, but additional inspection of duplicate records and special observation flags may be necessary for research-grade analysis.
-6. **Comparative, not absolute, scores.** Min-max normalization depends on the eligible states. The composite index is not an independently measured probability of loss.
-7. **Limited business variables.** The dataset contains weather measurements, not farm outcomes, animal species, buildings, land costs, feed prices, or profitability. Results support preliminary screening only.
-8. **Historical observations, not forecasts.** The model does not predict future extreme weather or quantify projected climate-change impacts.
-
-## Development status and planned extensions
-
-**Implemented in the starter:** modular PySpark ETL, observed-day weather-event rates, annual and seasonal state aggregations, configurable relative scores, Parquet output, a synthetic demo, notebooks, tests, and a small ranking visualization.
-
-**Planned for the final project:** run and evaluate the complete 2000–2025 NOAA sample; verify station coverage and aggregation assumptions; document empirically observed patterns; compare candidate states using real data; add sensitivity analyses and performance measurements; prepare the final interpretation and course deliverables.
-
-The implementation and findings should be updated as the team validates the NOAA pipeline and confirms any additional final-project requirements with the instructor.
-
-## Data attribution
-
-Weather records and station metadata originate from the **NOAA National Centers for Environmental Information (NCEI)**, GHCN-Daily dataset. Source documentation is linked above. Record the actual retrieval date and data version used in the final report, as historical observations may be revised.
+Weather observations and station metadata originate from the NOAA National Centers for Environmental Information (NCEI), GHCN-Daily dataset. The source links above and the production run metadata document the inputs; historical source records may be revised.
