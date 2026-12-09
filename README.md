@@ -79,7 +79,7 @@ flowchart TD
 | Gaochang — Data engineering | [01_data_processing.ipynb](notebooks/01_data_processing.ipynb), [etl.py](src/livestock_weather/etl.py) | Cleaned station-day Parquet, quality audit and performance benchmark |
 | Ruihan — Weather analytics | [run_weather_analytics.py](scripts/run_weather_analytics.py), [02_weather_analysis.ipynb](notebooks/02_weather_analysis.ipynb), [analytics.py](src/livestock_weather/analytics.py), [analytics_extended.py](src/livestock_weather/analytics_extended.py) | Annual and seasonal rates, coverage, trends and sensitivity tables |
 | Zhiqi — Risk assessment | [03_risk_assessment.ipynb](notebooks/03_risk_assessment.ipynb), [scoring.py](src/livestock_weather/scoring.py) | National ranking, candidate scores and weight scenarios |
-| Integration | [final_demo.ipynb](notebooks/final_demo.ipynb), [report sections](reports/sections/) | Consolidated evidence and business interpretation |
+| Integration | [final_demo.ipynb](notebooks/final_demo.ipynb), [final report](reports/final_report.md) | Consolidated evidence and business interpretation |
 
 ### Why these technologies?
 
@@ -163,8 +163,9 @@ livestock-weather-risk/
 │   │   └── risk_assessment_full_2000_2025/
 │   ├── figures/weather_analytics_full_2000_2025/
 │   ├── sections/                    # Individual report sections
+│   ├── final_report.md              # Consolidated business report
 │   └── report_outline.md
-├── presentation/                    # Presentation outline and deliverables
+├── presentation/                    # Presentation outline
 ├── scripts/                         # Data download, demo and analytics runners
 ├── src/livestock_weather/           # Modular ETL, analytics, scoring, plotting
 ├── tests/
@@ -193,7 +194,7 @@ Open the notebooks in VS Code or Jupyter, selecting the project virtual environm
 
 ### Option 1 — Examine the published NOAA results
 
-The final aggregate CSVs, figures and metadata are included in the repository. Open [02_weather_analysis.ipynb](notebooks/02_weather_analysis.ipynb) and the saved results in [03_risk_assessment.ipynb](notebooks/03_risk_assessment.ipynb). The integrated [final_demo.ipynb](notebooks/final_demo.ipynb) is designed to display the aggregate findings without reprocessing the full dataset.
+The final aggregate CSVs, figures and metadata are included in the repository. Start with the read-only [integrated demonstration notebook](notebooks/final_demo.ipynb), which displays and checks the published results without downloading the full dataset or starting Spark. For the underlying analysis and scoring, see [02_weather_analysis.ipynb](notebooks/02_weather_analysis.ipynb) and [03_risk_assessment.ipynb](notebooks/03_risk_assessment.ipynb).
 
 ### Option 2 — Reproduce the complete production analytics and scoring
 
@@ -209,7 +210,7 @@ python scripts/run_weather_analytics.py \
   --figure-output reports/figures/weather_analytics_full_2000_2025
 ```
 
-3. Run [03_risk_assessment.ipynb](notebooks/03_risk_assessment.ipynb) with the project kernel. It reads the generated `state_summary.csv`, applies the baseline configuration and four weighting scenarios, and writes ranking CSVs and the ranking Parquet directory.
+3. Run [03_risk_assessment.ipynb](notebooks/03_risk_assessment.ipynb) with the project kernel. It reads the generated `state_summary.csv`, evaluates four weighting scenarios (the baseline and three alternatives), and writes ranking CSVs and the ranking Parquet directory.
 4. Inspect the final demo and report figures. Confirm the metadata identifies NOAA and the 2000–2025 period before interpreting the results.
 
 The production runner overwrites outputs in the designated directories; use separate output paths for independent experiments.
@@ -260,6 +261,16 @@ The project includes automated tests for data handling, configuration, aggregati
 
 ## Deliverables and data attribution
 
-Core production analysis and scoring have been completed, and their outputs are published in the repository. Report components and the presentation outline are available in [reports/](reports/) and [presentation/](presentation/); the consolidated business report and final presentation are separate course deliverables.
+The completed data engineering, weather analytics, and relative scoring workflows are documented in the integrated business report and demonstration notebook.
+
+### Project deliverables
+
+- [Final business report](reports/final_report.md)
+- [Integrated demonstration notebook](notebooks/final_demo.ipynb)
+- [Individual report sections](reports/sections/)
+- [Experimental results](reports/experiments/)
+- [Presentation outline](presentation/outline.md)
+
+### Data attribution
 
 Weather observations and station metadata originate from the NOAA National Centers for Environmental Information (NCEI), GHCN-Daily dataset. The source links above and the production run metadata document the inputs; historical source records may be revised.
