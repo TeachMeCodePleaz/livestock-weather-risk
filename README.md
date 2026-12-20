@@ -1,8 +1,10 @@
-# Livestock Weather Risk Assessment and Location Comparison Using Apache Spark
+# U.S. Weather Exposure for Livestock Planning
 
 Team Members: Ruihan Zhang (rz3373); Gaochang Zhao (gz2448); Zhiqi Zhao (zz10677)
 
-A reproducible decision-support prototype for comparing historical extreme-weather exposure at potential livestock operating locations in the United States.
+Which weather hazards matter most when comparing Texas, Iowa and Wisconsin? Across **169 million NOAA station-days** from 2000 to 2025, Texas had the highest extreme heat rate and Wisconsin the highest severe cold rate. These rankings held when the annual coverage minimum rose from 180 to 270 and 330 valid days.
+
+[Key findings](#study-scope-and-key-findings) · [PySpark aggregations](src/livestock_weather/analytics.py) · [Spark SQL analysis](src/livestock_weather/analytics_extended.py) · [Reproduce the results](#reproduce-the-results) · [Limitations](#limitations)
 
 ## Project overview
 
